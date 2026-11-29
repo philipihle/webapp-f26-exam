@@ -37,7 +37,11 @@ public class AccountController : Controller
 
             if (result.Succeeded)
             {
-                await _userManager.AddToRoleAsync(user, "Student");
+                var roleResult = await _userManager.AddToRoleAsync(user, "Student");
+                if (!roleResult.Succeeded)
+                {
+                    _logger.LogWarning("Failed to assign Student role to {Email}", model.Email);
+                }
                 await _signInManager.SignInAsync(user, isPersistent: false);
                 _logger.LogInformation("New user {UserName} ({Email}) registered.", model.UserName, model.Email);
                 return RedirectToAction("Index", "Home");
@@ -85,7 +89,6 @@ public class AccountController : Controller
         return View(model);
     }
 
-    [HttpPost]
     [HttpGet]
     public async Task<IActionResult> Logout()
     {
@@ -143,6 +146,7 @@ public class AccountController : Controller
             }
         }
 
+        // Refresh the auth cookie because changing password/email updates the user's SecurityStamp
         await _signInManager.RefreshSignInAsync(user);
         _logger.LogInformation("User {UserName} updated their account settings.", user.UserName);
         TempData["SuccessMessage"] = "Account updated successfully.";

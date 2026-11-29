@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using webapp_f26_exam.DAL;
 using webapp_f26_exam.ViewModels;
 
@@ -11,11 +10,13 @@ public class RoomsController : Controller
 {
     private readonly IRoomRepository _roomRepository;
     private readonly IBookingRepository _bookingRepository;
+    private readonly ILogger<RoomsController> _logger;
 
-    public RoomsController(IRoomRepository roomRepository, IBookingRepository bookingRepository)
+    public RoomsController(IRoomRepository roomRepository, IBookingRepository bookingRepository, ILogger<RoomsController> logger)
     {
         _roomRepository = roomRepository;
         _bookingRepository = bookingRepository;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -75,14 +76,13 @@ public class RoomsController : Controller
         if (!string.IsNullOrEmpty(date))
         {
             var fromStr = !string.IsNullOrEmpty(from) ? from : DateTime.Now.ToString("HH:00");
-            var toStr = !string.IsNullOrEmpty(to) ? to : DateTime.Now.AddHours(1).ToString("HH:00");
 
             if (!DateTime.TryParse($"{date}T{fromStr}", out filterStart))
             {
                 filterStart = start ?? DateTime.Now;
             }
 
-            if (!DateTime.TryParse($"{date}T{toStr}", out filterEnd))
+            if (string.IsNullOrEmpty(to) || !DateTime.TryParse($"{date}T{to}", out filterEnd))
             {
                 filterEnd = end ?? filterStart.AddHours(1);
             }
@@ -90,6 +90,7 @@ public class RoomsController : Controller
         else
         {
             var now = DateTime.Now;
+            // Rounds up to the next 15-minute mark so the default filter matches the booking interval rule
             var minutesToAdd = (15 - (now.Minute % 15)) % 15;
             var roundedNow = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0).AddMinutes(minutesToAdd);
             filterStart = start ?? roundedNow;
@@ -131,6 +132,7 @@ public class RoomsController : Controller
             End = filterEnd
         };
 
+        _logger.LogInformation("Loaded {RoomCount} rooms for availability window {Start} - {End}", roomItems.Count, filterStart, filterEnd);
         return View(viewModel);
     }
 }

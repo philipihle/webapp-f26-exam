@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using webapp_f26_exam.Controllers;
 using webapp_f26_exam.DAL;
@@ -11,6 +12,7 @@ public class RoomsControllerTests
 {
     private readonly IRoomRepository _roomRepository = Substitute.For<IRoomRepository>();
     private readonly IBookingRepository _bookingRepository = Substitute.For<IBookingRepository>();
+    private readonly ILogger<RoomsController> _logger = Substitute.For<ILogger<RoomsController>>();
     private readonly RoomsController _controller;
 
     public RoomsControllerTests()
@@ -24,7 +26,7 @@ public class RoomsControllerTests
         _roomRepository.GetActiveRoomsAsync().Returns(rooms);
         _bookingRepository.GetAllBookingsAsync().Returns(new List<Booking>());
 
-        _controller = new RoomsController(_roomRepository, _bookingRepository);
+        _controller = new RoomsController(_roomRepository, _bookingRepository, _logger);
     }
 
     private static RoomsListViewModel GetModel(IActionResult result)

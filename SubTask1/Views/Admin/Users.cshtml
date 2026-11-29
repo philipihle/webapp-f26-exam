@@ -63,9 +63,10 @@
                             </td>
                             <td class="text-end">
                                 <a asp-controller="Admin" asp-action="EditUser" asp-route-userId="@user.Id" class="btn btn-sm btn-outline-primary me-1">Edit</a>
-                                <a asp-controller="Admin" asp-action="DeleteUser" asp-route-userId="@user.Id"
-                                   onclick="return confirm('Are you sure you want to delete @user.Email?');"
-                                   class="btn btn-sm btn-outline-danger">Delete</a>
+                                <form asp-controller="Admin" asp-action="DeleteUser" asp-route-userId="@user.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Are you sure you want to delete @user.Email?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
                             </td>
                         </tr>
                     }

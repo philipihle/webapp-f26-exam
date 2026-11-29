@@ -28,9 +28,24 @@ public class BookingChatAPIController : ControllerBase
 
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
+    private bool CanAccessBookingChat(Booking booking) =>
+        booking.UserId == CurrentUserId ||
+        User.IsInRole("Admin") ||
+        booking.Participants.Any(p => p.UserId == CurrentUserId);
+
     [HttpGet("booking/{bookingId}")]
     public async Task<IActionResult> GetChatsByBookingId(int bookingId)
     {
+        var booking = await _bookingRepository.GetBookingByIdAsync(bookingId);
+        if (booking == null)
+            return NotFound("Booking not found.");
+
+        if (!CanAccessBookingChat(booking))
+            return Forbid();
+
+        if (!CanAccessBookingChat(booking))
+            return Forbid();
+
         var chats = await _bookingChatRepository.GetChatsByBookingIdAsync(bookingId);
         if (chats == null)
         {
@@ -50,6 +65,9 @@ public class BookingChatAPIController : ControllerBase
         var booking = await _bookingRepository.GetBookingByIdAsync(bookingId);
         if (booking == null)
             return NotFound("Booking not found.");
+
+        if (!CanAccessBookingChat(booking))
+            return Forbid();
 
         var chat = new BookingChat
         {

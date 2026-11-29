@@ -9,6 +9,7 @@ export interface AuthResponse {
 
 export interface RegisterResponse {
   message?: string;
+  token?: string;
 }
 
 // POST /api/auth/login – returns a JWT if the credentials are correct
@@ -45,7 +46,7 @@ export const register = async (userData: RegisterDto): Promise<RegisterResponse>
   return response.json();
 };
 
-export const updateAccount = async (userData: { email: string; password?: string; confirmPassword?: string }): Promise<RegisterResponse> => {
+export const updateAccount = async (userData: { userName?: string; email: string; password?: string; confirmPassword?: string }): Promise<RegisterResponse> => {
   const response = await fetch(`${API_URL}/api/Auth/update`, {
     method: 'PUT',
     headers: getAuthHeaders(),

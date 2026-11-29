@@ -77,6 +77,15 @@ public class AuthController : ControllerBase
             return NotFound("User not found");
         }
 
+        if (!string.IsNullOrWhiteSpace(accountDto.UserName) && user.UserName != accountDto.UserName.Trim())
+        {
+            var nameResult = await _userManager.SetUserNameAsync(user, accountDto.UserName.Trim());
+            if (!nameResult.Succeeded)
+            {
+                return BadRequest(nameResult.Errors);
+            }
+        }
+
         if (!string.Equals(user.Email, accountDto.Email, StringComparison.OrdinalIgnoreCase))
         {
             var existingUser = await _userManager.FindByEmailAsync(accountDto.Email!);
@@ -111,7 +120,8 @@ public class AuthController : ControllerBase
         }
 
         _logger.LogInformation("[AuthController] user updated for {@email}", accountDto.Email);
-        return Ok(new { Message = "User updated successfully" });
+        var newToken = await GenerateJwtToken(user);
+        return Ok(new { Message = "User updated successfully", Token = newToken });
     }
 
     // Creates a signed JWT with the user's name, email, id and role, valid for 120 minutes

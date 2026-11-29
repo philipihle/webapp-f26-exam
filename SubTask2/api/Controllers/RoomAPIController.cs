@@ -13,11 +13,13 @@ namespace api.Controllers;
 public class RoomAPIController : ControllerBase
 {
     private readonly IRoomRepository _roomRepository;
+    private readonly IBookingRepository _bookingRepository;
     private readonly ILogger<RoomAPIController> _logger;
 
-    public RoomAPIController(IRoomRepository roomRepository, ILogger<RoomAPIController> logger)
+    public RoomAPIController(IRoomRepository roomRepository, IBookingRepository bookingRepository, ILogger<RoomAPIController> logger)
     {
         _roomRepository = roomRepository;
+        _bookingRepository = bookingRepository;
         _logger = logger;
     }
 
@@ -119,11 +121,24 @@ public class RoomAPIController : ControllerBase
         return StatusCode(500, "Internal server error");
     }
 
-    //HTTP DELETE endpoint to delete a room by its id. Returns 204 No Content if deleted, 400 if it fails.
+    //HTTP DELETE endpoint to delete a room by its id. Returns 204 No Content if deleted, 404 if not found, or 400 if it has bookings.
     [Authorize(Roles = "Admin")] // only admins can change rooms, as in SubTask1
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
+        var room = await _roomRepository.GetRoomByIdAsync(id);
+        if (room == null)
+        {
+            return NotFound("Room not found");
+        }
+
+        var bookings = await _bookingRepository.GetAllBookingsAsync();
+        if (bookings != null && bookings.Any(b => b.RoomId == id))
+        {
+            _logger.LogWarning("[RoomAPIController] Room {RoomCode} cannot be deleted because it has existing bookings", room.RoomCode);
+            return BadRequest($"Cannot delete room {room.RoomCode} because it has existing bookings. Deactivate it instead.");
+        }
+
         bool returnOk = await _roomRepository.DeleteRoomAsync(id);
         if (!returnOk)
         {

@@ -90,7 +90,7 @@ export default function MyBookingsPage() {
       {cancelMutation.error && <Alert variant="danger">{cancelMutation.error.message}</Alert>}
       {leaveMutation.error && <Alert variant="danger">{leaveMutation.error.message}</Alert>}
       {toggleMutation.error && <Alert variant="danger">{toggleMutation.error.message}</Alert>}
-      {cancelMutation.isSuccess && <Alert variant="danger" dismissible>Booking canceled</Alert>}
+      {cancelMutation.isSuccess && <Alert variant="success" dismissible>Booking canceled</Alert>}
       {leaveMutation.isSuccess && <Alert variant="success" dismissible>You have left the session successfully</Alert>}
       {useLocation().state?.message && (
         <Alert variant="success" dismissible>{useLocation().state.message}</Alert>

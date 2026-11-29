@@ -31,9 +31,6 @@ export default function RegisterPage() {
       <div className="col-md-6 col-lg-5">
         <div className="card border-0 shadow-sm rounded-4 p-4 p-md-5">
           <div className="text-center mb-4">
-            <div className="p-2 rounded-3 bg-dark text-white d-inline-flex align-items-center justify-content-center mb-2" style={{ width: '42px', height: '42px' }}>
-              <i className="bi bi-person-plus fs-5" />
-            </div>
             <h3 className="fw-bold mb-1">Create Account</h3>
             <p className="text-muted small">Register as a student to book campus study rooms</p>
           </div>
@@ -42,8 +39,8 @@ export default function RegisterPage() {
 
           <Form onSubmit={handleSubmit}>
             <Form.Group className="mb-3" controlId="formRegisterUsername">
-              <Form.Label className="small fw-semibold text-muted">Username</Form.Label>
-              <Form.Control type="text" placeholder="E.g Erling Haaland" value={username} onChange={(e) => setUsername(e.target.value)} disabled={isSubmitting} required autoFocus />
+              <Form.Label className="small fw-semibold text-muted">Full Name</Form.Label>
+              <Form.Control type="text" placeholder="E.g. Erling Haaland" value={username} onChange={(e) => setUsername(e.target.value)} disabled={isSubmitting} required autoFocus />
             </Form.Group>
 
             <Form.Group className="mb-3" controlId="formRegisterEmail">

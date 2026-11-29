@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using webapp_f26_exam.DAL;
 using webapp_f26_exam.Models;
 using webapp_f26_exam.ViewModels;
@@ -32,9 +31,9 @@ public class BookingController : Controller
     public async Task<IActionResult> Create(int roomId, DateTime? start, DateTime? end)
     {
         var room = await _roomRepository.GetRoomByIdAsync(roomId);
-        if (room == null)
+        if (room == null || !room.IsActive)
         {
-            _logger.LogWarning("Booking form requested for non-existing room {RoomId}", roomId);
+            _logger.LogWarning("Booking form requested for non-existing or inactive room {RoomId}", roomId);
             return NotFound();
         }
 
@@ -54,10 +53,10 @@ public class BookingController : Controller
     public async Task<IActionResult> Create(BookingCreateViewModel model, string? bookingDate = null, string? startTime = null, string? endTime = null)
     {
         var room = await _roomRepository.GetRoomByIdAsync(model.RoomId);
-        if (room == null)
+        if (room == null || !room.IsActive)
         {
-            _logger.LogWarning("Booking rejected: room {RoomId} not found", model.RoomId);
-            ModelState.AddModelError("RoomId", "Room not found");
+            _logger.LogWarning("Booking rejected: room {RoomId} not found or inactive", model.RoomId);
+            ModelState.AddModelError("RoomId", "Room not found or is currently inactive.");
             return View(model);
         }
 
@@ -91,6 +90,7 @@ public class BookingController : Controller
             return View(model);
         }
 
+        // Server-side domain rules ensure fair room usage and prevent double bookings even if client validation is bypassed
         if (model.End > model.Start.AddHours(4))
         {
             _logger.LogWarning("Booking rejected for room {RoomCode}: duration exceeds 4 hours", room.RoomCode);
@@ -115,6 +115,7 @@ public class BookingController : Controller
         var booking = new Booking
         {
             RoomId = model.RoomId,
+            // Always set UserId from the authenticated user on the server to prevent overposting
             UserId = currentUserId,
             Start = model.Start,
             End = model.End,
@@ -244,6 +245,13 @@ public class BookingController : Controller
             TempData["Error"] = "This booking is not joinable.";
             return RedirectToAction("MyBookings", "Booking");
         }
+        // + 1 includes the booking owner/organizer when checking against room capacity
+        if (booking.Room != null && booking.Participants.Count + 1 >= booking.Room.Capacity)
+        {
+            _logger.LogWarning("Join rejected: booking {BookingId} is already at full capacity", id);
+            TempData["Error"] = "This session is already full.";
+            return RedirectToAction("MyBookings", "Booking");
+        }
 
         var success = await _bookingRepository.AddParticipantAsync(id, userId);
         if (!success)
@@ -365,18 +373,20 @@ public class BookingController : Controller
         return booking.Participants.Any(p => p.UserId == userId);
     }
 
+    private string? ValidateChatMessage(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return "Message cannot be empty.";
+        if (message.Trim().Length > 500) return "Message cannot exceed 500 characters.";
+        return null;
+    }
+
     [HttpPost]
     public async Task<IActionResult> SendChatMessage(int bookingId, string message)
     {
-        if (string.IsNullOrWhiteSpace(message))
+        var chatError = ValidateChatMessage(message);
+        if (chatError != null)
         {
-            TempData["ChatError"] = "Message cannot be empty.";
-            return RedirectToAction("BookingConfirmed", new { id = bookingId });
-        }
-
-        if (message.Trim().Length > 500)
-        {
-            TempData["ChatError"] = "Message cannot exceed 500 characters.";
+            TempData["ChatError"] = chatError;
             return RedirectToAction("BookingConfirmed", new { id = bookingId });
         }
 
@@ -413,15 +423,10 @@ public class BookingController : Controller
         var message = await _bookingRepository.GetMessageByIdAsync(messageId);
         if (message == null) return NotFound();
 
-        if (string.IsNullOrWhiteSpace(newMessage))
+        var chatError = ValidateChatMessage(newMessage);
+        if (chatError != null)
         {
-            TempData["ChatError"] = "Message cannot be empty.";
-            return RedirectToAction("BookingConfirmed", new { id = message.BookingId });
-        }
-
-        if (newMessage.Trim().Length > 500)
-        {
-            TempData["ChatError"] = "Message cannot exceed 500 characters.";
+            TempData["ChatError"] = chatError;
             return RedirectToAction("BookingConfirmed", new { id = message.BookingId });
         }
 

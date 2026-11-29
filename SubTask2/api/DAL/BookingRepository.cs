@@ -38,6 +38,7 @@ public class BookingRepository : IBookingRepository
             return await _context.Bookings
                 .Include(b => b.Room)
                 .Include(b => b.User)
+                .Include(b => b.Participants)
                 .FirstOrDefaultAsync(b => b.Id == id);
         }
         catch (Exception ex)

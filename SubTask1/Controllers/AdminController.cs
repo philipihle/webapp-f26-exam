@@ -241,7 +241,7 @@ public class AdminController : Controller
         return View(viewModel);
     }
 
-    [HttpGet]
+    [HttpPost]
     public async Task<IActionResult> DeleteUser(string userId)
     {
         if (userId == _userManager.GetUserId(User))
@@ -410,6 +410,7 @@ public class AdminController : Controller
             return RedirectToAction("Rooms");
         }
 
+        // Block deletion if bookings exist so historical booking and chat records are kept
         if (await _context.Bookings.AnyAsync(b => b.RoomId == id))
         {
             TempData["ErrorMessage"] = $"Cannot delete room {room.RoomCode} because it has existing bookings. Deactivate it instead.";

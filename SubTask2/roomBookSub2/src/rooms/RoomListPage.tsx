@@ -90,12 +90,12 @@ export default function RoomListPage() {
 
       {isLoading && <p className="text-muted">Loading...</p>}
       {error && <p className="text-danger">Failed to fetch rooms.</p>}
-      {deleteMutation.isError && <p className="text-danger">Failed to delete room.</p>}
+      {deleteMutation.isError && <p className="text-danger">{deleteMutation.error instanceof Error ? deleteMutation.error.message : 'Failed to delete room.'}</p>}
 
-      {!isLoading && !error && rooms.length === 0 ? (
+      {!isLoading && !error && filteredRooms.length === 0 ? (
         <div className="card border-0 shadow-sm rounded-4 p-5 text-center my-4">
-          <h4 className="fw-bold mb-1">No rooms yet</h4>
-          <p className="text-muted small mb-0">Add a room to get started.</p>
+          <h4 className="fw-bold mb-1">{rooms.length === 0 ? 'No rooms yet' : 'No matching rooms'}</h4>
+          <p className="text-muted small mb-0">{rooms.length === 0 ? 'Add a room to get started.' : 'Try adjusting your search or filters.'}</p>
         </div>
       ) : showGrid
         ? <RoomGrid rooms={filteredRooms} onRoomDeleted={isAdmin ? handleRoomDeleted : undefined} canBook={!!user} />

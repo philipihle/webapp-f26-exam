@@ -10,6 +10,7 @@ interface AuthContextType {
   token: string | null;
   login: (credentials: LoginDto) => Promise<void>;
   logout: () => void;
+  updateToken: (newToken: string) => void;
   isLoading: boolean;
 }
 
@@ -58,8 +59,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
   };
 
+  const updateToken = (newToken: string) => {
+    localStorage.setItem('token', newToken);
+    setUser(jwtDecode<User>(newToken));
+    setToken(newToken);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, updateToken, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

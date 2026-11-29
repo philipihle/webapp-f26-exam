@@ -16,19 +16,43 @@ public class RoomRepository : IRoomRepository
 
     public async Task<IEnumerable<Room>> GetAllRoomsAsync()
     {
-        return await _context.Rooms.ToListAsync();
+        try
+        {
+            return await _context.Rooms.ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve all rooms");
+            return Enumerable.Empty<Room>();
+        }
     }
 
     public async Task<IEnumerable<Room>> GetActiveRoomsAsync()
     {
-        return await _context.Rooms
-            .Where(r => r.IsActive)
-            .ToListAsync();
+        try
+        {
+            return await _context.Rooms
+                .Where(r => r.IsActive)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve active rooms");
+            return Enumerable.Empty<Room>();
+        }
     }
 
     public async Task<Room?> GetRoomByIdAsync(int id)
     {
-        return await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+        try
+        {
+            return await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve room {RoomId}", id);
+            return null;
+        }
     }
 
     public async Task<bool> CreateRoomAsync(Room room)

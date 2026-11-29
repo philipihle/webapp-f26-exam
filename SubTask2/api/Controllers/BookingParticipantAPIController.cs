@@ -78,6 +78,11 @@ public class BookingParticipantAPIController : ControllerBase
             _logger.LogWarning("[BookingParticipantAPIController] Join rejected: booking {BookingId} is not joinable", bookingId);
             return BadRequest("This booking is not joinable.");
         }
+        if (booking.Room != null && booking.Participants.Count + 1 >= booking.Room.Capacity)
+        {
+            _logger.LogWarning("[BookingParticipantAPIController] Join rejected: booking {BookingId} is already at full capacity", bookingId);
+            return BadRequest("This session is already full.");
+        }
 
         bool returnOk = await _participantRepository.AddParticipantAsync(bookingId, CurrentUserId);
         if (returnOk)

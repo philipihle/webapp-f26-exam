@@ -16,51 +16,93 @@ public class BookingRepository : IBookingRepository
 
     public async Task<IEnumerable<Booking>> GetAllBookingsAsync()
     {
-        return await _context.Bookings
-            .Include(b => b.Room)
-            .Include(b => b.User)
-            .Include(b => b.Participants)
-                .ThenInclude(p => p.User)
-            .OrderByDescending(b => b.Start)
-            .ToListAsync();
+        try
+        {
+            return await _context.Bookings
+                .Include(b => b.Room)
+                .Include(b => b.User)
+                .Include(b => b.Participants)
+                    .ThenInclude(p => p.User)
+                .OrderByDescending(b => b.Start)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve all bookings");
+            return Enumerable.Empty<Booking>();
+        }
     }
 
     public async Task<Booking?> GetBookingByIdAsync(int id)
     {
-        return await _context.Bookings
-            .Include(b => b.Room)
-            .Include(b => b.User)
-            .Include(b => b.Participants)
-            .ThenInclude(p => p.User)
-            .FirstOrDefaultAsync(b => b.Id == id);
+        try
+        {
+            return await _context.Bookings
+                .Include(b => b.Room)
+                .Include(b => b.User)
+                .Include(b => b.Participants)
+                .ThenInclude(p => p.User)
+                .FirstOrDefaultAsync(b => b.Id == id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve booking {BookingId}", id);
+            return null;
+        }
     }
 
     public async Task<IEnumerable<Booking>> GetBookingsByUserIdAsync(string userId)
     {
-        return await _context.Bookings
-            .Include(b => b.Room)
-            .Include(b => b.User)
-            .Include(b => b.Participants)
-                .ThenInclude(p => p.User)
-            .Where(b => b.UserId == userId)
-            .OrderBy(b => b.Start)
-            .ToListAsync();
+        try
+        {
+            return await _context.Bookings
+                .Include(b => b.Room)
+                .Include(b => b.User)
+                .Include(b => b.Participants)
+                    .ThenInclude(p => p.User)
+                .Where(b => b.UserId == userId)
+                .OrderBy(b => b.Start)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve bookings for user {UserId}", userId);
+            return Enumerable.Empty<Booking>();
+        }
     }
 
     public async Task<IEnumerable<Booking>> GetActiveBookingsAsync(DateTime currentTime)
     {
-        return await _context.Bookings
-            .Include(b => b.Room)
-            .Where(b => b.Start <= currentTime && b.End > currentTime)
-            .ToListAsync();
+        try
+        {
+            return await _context.Bookings
+                .Include(b => b.Room)
+                .Where(b => b.Start <= currentTime && b.End > currentTime)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve active bookings");
+            return Enumerable.Empty<Booking>();
+        }
     }
 
+    // Strict < checks catch all overlapping intervals while allowing back-to-back bookings (e.g. ending and starting at 12:00)
     public async Task<bool> HasConflictAsync(int roomId, DateTime start, DateTime end, int? excludeBookingId = null)
     {
-        return await _context.Bookings.AnyAsync(b =>
-            b.RoomId == roomId &&
-            (excludeBookingId == null || b.Id != excludeBookingId) &&
-            b.Start < end && start < b.End);
+        try
+        {
+            return await _context.Bookings.AnyAsync(b =>
+                b.RoomId == roomId &&
+                (excludeBookingId == null || b.Id != excludeBookingId) &&
+                b.Start < end && start < b.End);
+        }
+        catch (Exception ex)
+        {
+            // Fail closed so a database error never allows a double booking
+            _logger.LogError(ex, "Failed to check booking conflicts for room {RoomId}", roomId);
+            return true;
+        }
     }
 
     public async Task<bool> CreateBookingAsync(Booking booking)
@@ -225,6 +267,7 @@ public class BookingRepository : IBookingRepository
     {
         try
         {
+            // Exclude soft-deleted messages so removed chat entries are hidden from the UI without losing DB history
             return await _context.BookingChats
                 .Where(m => m.BookingId == bookingId && m.DeletedAt == null)
                 .OrderBy(m => m.SentAt)
@@ -289,6 +332,7 @@ public class BookingRepository : IBookingRepository
                 _logger.LogWarning("[BookingRepository] Message {MessageId} not found or already deleted", messageId);
                 return false;
             }
+            // Soft delete keeps message history and auditability instead of removing the row physically from the db
             message.DeletedAt = DateTime.Now;
             _context.BookingChats.Update(message);
             await _context.SaveChangesAsync();

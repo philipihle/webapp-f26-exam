@@ -4,7 +4,8 @@ import { useAuth } from './AuthContext';
 import * as authService from './AuthService';
 
 export default function Account() {
-  const { user } = useAuth();
+  const { user, updateToken } = useAuth();
+  const [userName, setUserName] = useState(user?.sub ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -24,11 +25,13 @@ export default function Account() {
 
     setIsSubmitting(true);
     try {
-      await authService.updateAccount({
+      const res = await authService.updateAccount({
+        userName,
         email,
         password: password || undefined,
         confirmPassword: confirmPassword || undefined,
       });
+      if (res.token) updateToken(res.token);
       setPassword('');
       setConfirmPassword('');
       setSuccess('Account updated successfully.');
@@ -44,12 +47,17 @@ export default function Account() {
       <div className="col-md-6 col-lg-5">
         <div className="card p-4 shadow-sm">
           <h3 className="mb-1">Account Settings</h3>
-          <p className="text-muted mb-4">Update your email or change your password</p>
+          <p className="text-muted mb-4">Update your name, email or password</p>
 
           {error && <Alert variant="danger">{error}</Alert>}
           {success && <Alert variant="success">{success}</Alert>}
 
           <Form onSubmit={handleSubmit}>
+            <Form.Group className="mb-3" controlId="formAccountName">
+              <Form.Label>Full Name</Form.Label>
+              <Form.Control type="text" value={userName} onChange={(e) => setUserName(e.target.value)} disabled={isSubmitting} required />
+            </Form.Group>
+
             <Form.Group className="mb-3" controlId="formAccountEmail">
               <Form.Label>Email</Form.Label>
               <Form.Control type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSubmitting} required />

@@ -27,7 +27,7 @@
             </div>
         }
 
-        @if (TempData["Message"] != null)
+        @if (TempData["Message"] as string == "Room booked successfully!")
         {
             <div class="text-center mb-4">
                 <h2 class="fw-bold mb-1">Booking Confirmed</h2>
