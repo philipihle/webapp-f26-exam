@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Form, Button, Alert, Spinner } from 'react-bootstrap';
+import { Form, Button, Alert, Spinner, InputGroup } from 'react-bootstrap';
 import { useAuth } from './AuthContext';
 
 // Login form. Layout and classes follow Views/Account/Login.cshtml in SubTask1.
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
@@ -40,14 +41,19 @@ export default function LoginPage() {
           <Form onSubmit={handleSubmit}>
             <Form.Group className="mb-3" controlId="formLoginEmail">
               <Form.Label className="small fw-semibold text-muted">Email</Form.Label>
-              <Form.Control type="email" placeholder="name@domain.no" value={email}
+              <Form.Control type="email" placeholder="your@email.no" value={email}
                 onChange={(e) => setEmail(e.target.value)} disabled={isSubmitting} required autoFocus />
             </Form.Group>
 
             <Form.Group className="mb-4" controlId="formLoginPassword">
               <Form.Label className="small fw-semibold text-muted">Password</Form.Label>
-              <Form.Control type="password" placeholder="••••••••" value={password}
-                onChange={(e) => setPassword(e.target.value)} disabled={isSubmitting} required />
+              <InputGroup>
+                <Form.Control type={showPassword ? 'text' : 'password'} placeholder="••••••••" value={password}
+                  onChange={(e) => setPassword(e.target.value)} disabled={isSubmitting} required />
+                <Button variant="outline-secondary" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Button>
+              </InputGroup>
             </Form.Group>
 
             <Button variant="primary" type="submit" className="w-100 mb-3" disabled={isSubmitting}>

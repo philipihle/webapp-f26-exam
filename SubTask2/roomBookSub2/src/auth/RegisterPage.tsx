@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Form, Button, Alert, Spinner } from 'react-bootstrap';
+import { Form, Button, Alert, Spinner, InputGroup } from 'react-bootstrap';
 import * as authService from './AuthService';
 
 // Registration form. Layout and classes follow Views/Account/Register.cshtml in SubTask1.
@@ -8,6 +8,7 @@ export default function RegisterPage() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
@@ -50,7 +51,12 @@ export default function RegisterPage() {
 
             <Form.Group className="mb-4" controlId="formRegisterPassword">
               <Form.Label className="small fw-semibold text-muted">Password</Form.Label>
-              <Form.Control type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} disabled={isSubmitting} required minLength={6} />
+              <InputGroup>
+                <Form.Control type={showPassword ? 'text' : 'password'} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} disabled={isSubmitting} required minLength={6} />
+                <Button variant="outline-secondary" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Button>
+              </InputGroup>
               <Form.Text className="text-muted small">At least 6 characters, one digit and one uppercase letter.</Form.Text>
             </Form.Group>
 

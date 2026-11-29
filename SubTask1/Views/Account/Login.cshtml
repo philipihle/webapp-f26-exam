@@ -20,7 +20,10 @@
                 </div>
                 <div class="mb-4">
                     <label asp-for="Password" class="form-label small fw-semibold text-muted"></label>
-                    <input asp-for="Password" class="form-control" placeholder="••••••••" />
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" placeholder="••••••••" />
+                        <button type="button" class="btn btn-outline-secondary" onclick="const i=this.previousElementSibling; i.type=i.type==='password'?'text':'password'; this.textContent=i.type==='password'?'Show':'Hide';">Show</button>
+                    </div>
                     <span asp-validation-for="Password" class="text-danger small"></span>
                 </div>
 
